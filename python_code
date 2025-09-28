@@ -1,0 +1,322 @@
+# THIS CODE USES THE ENERGY METHOD TO SOLVE SINGLE MODE DEFORMATION EQUATIONS FOR A PLATE UNDER TRANSVERSE PRESSURE AND AXIAL STRESS
+
+# INTEGRATION TO COMPUTE BENDING POTENTIAL ENERGY
+
+import sympy as sp
+
+# Define symbols
+x, y, L, C, E, t, nu = sp.symbols('x y L C E t nu', real=True, positive=True)
+
+# Define w(x,y)
+w = C * sp.sin(sp.pi*x/L) * sp.sin(sp.pi*y/L)
+
+# Compute the mixed partial derivative: d²w/dxdy
+d2w_dxdy = sp.diff(sp.diff(w, y), x)
+
+# Simplify the derivative
+print("d²w/dxdy =", d2w_dxdy)
+
+# Define the integrand
+integrand = (d2w_dxdy)**2
+
+# Perform the double integral
+U_b_integral = sp.integrate(integrand, (x, 0, L), (y, 0, L))
+
+# Define D and the complete U_b
+U_b = (1/12) * E * t**3 * U_b_integral / (1 + nu)
+
+# Simplify the final expression
+U_b = sp.simplify(U_b)
+print("\nFinal U_b =", U_b)
+
+# INTEGRATION TO GET MEMBRANE POTENTIAL ENERGY
+
+import sympy as sp
+
+# Define symbols
+x, y, L, A, B, E, t, nu = sp.symbols('x y L A B E t nu', real=True, positive=True)
+
+# Define displacements
+u = A * x / L
+v = B * sp.cos(sp.pi * y / L)
+
+# Compute derivatives
+du_dx = sp.diff(u, x)
+dv_dy = sp.diff(v, y)
+
+# Define integrand
+term1 = (du_dx + dv_dy)**2
+term2 = 2*(1 - nu) * (du_dx * dv_dy)
+integrand = term1 - term2
+
+# Perform double integration
+U_m_integral = sp.integrate(integrand, (x, 0, L), (y, 0, L))
+
+# Define D and final U_m
+U_m = sp.simplify((1/2) * E*t/(1 - nu**2) * U_m_integral)
+print("U_m = ", U_m)
+
+
+# INTEGRATION TO GET WORK DONE BY UNIFORM BENDING LOAD
+import sympy as sp
+
+# Define symbols
+x, y, L, C, p_0 = sp.symbols('x y L C p_0', real=True, positive=True)
+
+# Define w(x,y) - using the same function from before
+w = C * sp.sin(sp.pi*x/L) * sp.sin(sp.pi*y/L)
+
+# Define the integrand: p_0 * (x - L/2) * w
+integrand = p_0 * (x - L/2) * w
+
+print("Integrand =", integrand)
+
+# Perform the double integral over x = L/2 to L, y = L/2 to L
+W_b = sp.integrate(integrand, (x, L/2, L), (y, L/2, L))
+
+# Simplify the result
+W_b = sp.simplify(W_b)
+
+print("\nW_b =", W_b)
+
+
+#DIFFERENTIATE TOTAL ENERGY BY A
+
+import sympy as sp
+
+# Define symbols
+A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
+
+# Define the given expressions
+U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
+U_m =  0.25*E*t*(-2*A**2 + 8*A*B*nu - sp.pi**2*B**2)/(nu**2 - 1)
+W_s = sigma * t * L * A
+W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
+
+# Define phi
+phi = U_b + U_m - W_s - W_b
+
+# Differentiate phi with respect to A
+dphi_dA = sp.diff(phi, A)
+
+# Simplify
+dphi_dA_simplified = sp.simplify(dphi_dA)
+print("∂φ/∂A =", dphi_dA_simplified)
+
+
+#DIFFERENTIATION OF TOTAL ENERGY BY B
+
+import sympy as sp
+
+# Define symbols
+A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
+
+# Define the given expressions
+U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
+U_m =  0.25*E*t*(-2*A**2 + 8*A*B*nu - sp.pi**2*B**2)/(nu**2 - 1)
+W_s = sigma * t * L * A
+W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
+
+# Define phi
+phi = U_b + U_m - W_s - W_b
+
+# Differentiate phi with respect to B
+dphi_dB = sp.diff(phi, B)
+dphi_dB_simplified = sp.simplify(dphi_dB)
+
+print("∂φ/∂B =", dphi_dB_simplified)
+
+# DIFFERENTIATION OF TOTAL ENERGY BY C
+
+import sympy as sp
+
+# Define symbols
+A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
+
+# Define the given expressions
+U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
+U_m =  0.25*E*t*(-2*A**2 + 8*A*B*nu - sp.pi**2*B**2)/(nu**2 - 1)
+W_s = sigma * t * L * A
+W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
+
+# Define phi
+phi = U_b + U_m - W_s - W_b
+
+# Differentiate phi with respect to C
+dphi_dC = sp.diff(phi, C)
+
+# Simplify step by step for cleaner output
+dphi_dC_clean = sp.simplify(dphi_dC)
+
+print("∂φ/∂C = ", dphi_dC_clean)
+
+
+# Validate derived values of A, B and C with visualization of deformations
+import numpy as np
+import matplotlib.pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
+
+# Constants
+L = 10.0           # Plate length/width [m]
+E = 70e9          # Young's modulus for aluminum [Pa]
+nu = 0.33         # Poisson's ratio for aluminum
+sigma = 1500e6     # Applied tensile stress [Pa]
+t = 0.1           # Plate thickness [m]
+p_0 = 1000        # Distributed load [Pa]
+
+# Calculate deformation coefficients A, B, C
+A = (sigma * L / E) * (1 - nu**2) / (1 - 8 * nu**2 / np.pi**2) 
+B = (4 * L * sigma * nu / E) * (1 - nu**2) / (np.pi**2 - 8 * nu**2)
+C = 12 * L**5 * p_0 * (np.pi - 2) * (1 + nu) / (E * t**3 * np.pi**7)
+
+# Create grid for visualization
+n_points = 50
+x = np.linspace(0, L, n_points)
+y = np.linspace(0, L, n_points)
+X, Y = np.meshgrid(x, y)
+
+# Calculate deformations
+def u_deformation(x):
+    return (A / L) * x
+
+def v_deformation(y):
+    return B * np.cos(np.pi * y / L)
+
+def w_deformation(x, y):
+    return C * np.sin(np.pi * x / L) * np.sin(np.pi * y / L)
+
+# Calculate deformation fields
+U = u_deformation(X)
+V = v_deformation(Y) 
+W = w_deformation(X, Y)
+
+# Deformed coordinates
+X_def = X + U
+Y_def = Y + V
+Z_def = W
+
+# Create visualization
+fig = plt.figure(figsize=(18, 12))
+
+# Plot 1: Top view as a grid
+plt.subplot(2, 3, 1)
+# Original grid
+for i in range(n_points):
+    plt.plot(X[i,:], Y[i,:], 'k-', alpha=0.2, linewidth=0.5)
+    plt.plot(X[:,i], Y[:,i], 'k-', alpha=0.2, linewidth=0.5)
+# Deformed grid
+for i in range(0, n_points, 5):  # Plot every 5th line for clarity
+    plt.plot(X_def[i,:], Y_def[i,:], 'r-', alpha=0.7, linewidth=1)
+    plt.plot(X_def[:,i], Y_def[:,i], 'r-', alpha=0.7, linewidth=1)
+plt.xlabel('x [m]')
+plt.ylabel('y [m]')
+plt.title('Top View: Original (black) vs Deformed (red) Grid')
+plt.axis('equal')
+plt.grid(True, alpha=0.3)
+
+# Plot 2: Contour plot showing all deformations combined
+plt.subplot(2, 3, 2)
+# Calculate magnitude of total in-plane deformation
+total_in_plane = np.sqrt(U**2 + V**2)
+contour_combined = plt.contourf(X, Y, total_in_plane, levels=50, cmap='hot')
+plt.colorbar(contour_combined, label='Total in-plane deformation [m]')
+plt.xlabel('x [m]')
+plt.ylabel('y [m]')
+plt.title('Combined In-plane Deformation Magnitude\n√(u² + v²)')
+plt.axis('equal')
+
+# Plot 3: u vs x (along y = L/2)
+plt.subplot(2, 3, 3)
+x_line = np.linspace(0, L, 200)
+y_mid = L/2
+u_line = u_deformation(x_line)
+plt.plot(x_line, u_line, 'r-', linewidth=2)
+plt.xlabel('x [m]')
+plt.ylabel('u(x) [m]')
+plt.title('u deformation vs x (along y = L/2)')
+plt.grid(True, alpha=0.3)
+plt.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+plt.axvline(x=L/2, color='k', linestyle='--', alpha=0.5, label='Mid-point')
+plt.legend()
+
+# Plot 4: v vs y (along x = L/2)
+plt.subplot(2, 3, 4)
+y_line = np.linspace(0, L, 200)
+x_mid = L/2
+v_line = v_deformation(y_line)
+plt.plot(y_line, v_line, 'b-', linewidth=2)
+plt.xlabel('y [m]')
+plt.ylabel('v(y) [m]')
+plt.title('v deformation vs y (along x = L/2)')
+plt.grid(True, alpha=0.3)
+plt.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+plt.axvline(x=L/2, color='k', linestyle='--', alpha=0.5, label='Mid-point')
+plt.legend()
+
+# Plot 5: w vs x (along y = L/2)
+plt.subplot(2, 3, 5)
+w_line = w_deformation(x_line, y_mid)
+plt.plot(x_line, w_line, 'g-', linewidth=2)
+plt.xlabel('x [m]')
+plt.ylabel('w(x) [m]')
+plt.title('w deformation vs x (along y = L/2)')
+plt.grid(True, alpha=0.3)
+plt.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+plt.axvline(x=L/2, color='k', linestyle='--', alpha=0.5, label='Mid-point')
+plt.legend()
+
+# Plot 6: 3D deformation showing all dimensions
+ax = fig.add_subplot(2, 3, 6, projection='3d')
+# Create a surface plot with color indicating deformation magnitude
+total_deformation = np.sqrt(U**2 + V**2 + W**2)
+surf = ax.plot_surface(X_def, Y_def, Z_def, facecolors=plt.cm.viridis(total_deformation/np.max(total_deformation)), 
+                      alpha=0.8, linewidth=0.2, antialiased=True)
+ax.set_xlabel('x [m]')
+ax.set_ylabel('y [m]')
+ax.set_zlabel('w(x,y) [m]')
+ax.set_title('3D Deformed Shape\n(Color: Total deformation magnitude)')
+
+# Add colorbar for total deformation
+mappable = plt.cm.ScalarMappable(cmap='viridis')
+mappable.set_array(total_deformation)
+plt.colorbar(mappable, ax=ax, shrink=0.5, label='Total deformation [m]')
+
+plt.tight_layout()
+plt.show()
+
+# Additional separate plot for better individual deformation visualization
+fig2, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 5))
+
+# u vs x
+ax1.plot(x_line, u_line, 'r-', linewidth=2)
+ax1.set_xlabel('x [m]')
+ax1.set_ylabel('u(x) [m]')
+ax1.set_title('u deformation (x-direction)')
+ax1.grid(True, alpha=0.3)
+ax1.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+
+# v vs y  
+ax2.plot(y_line, v_line, 'b-', linewidth=2)
+ax2.set_xlabel('y [m]')
+ax2.set_ylabel('v(y) [m]')
+ax2.set_title('v deformation (y-direction)')
+ax2.grid(True, alpha=0.3)
+ax2.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+
+# w vs x (at y = L/2)
+ax3.plot(x_line, w_line, 'g-', linewidth=2)
+ax3.set_xlabel('x [m]')
+ax3.set_ylabel('w(x) [m]')
+ax3.set_title('w deformation (z-direction) at y = L/2')
+ax3.grid(True, alpha=0.3)
+ax3.axhline(y=0, color='k', linestyle='-', alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+
+# Print summary statistics
+print("\nDeformation Summary:")
+print(f"Max in-plane deformation u: {np.max(U):.6e} m")
+print(f"Max in-plane deformation v: {np.max(V):.6e} m")
+print(f"Max out-of-plane deformation w: {np.max(W):.6e} m")
+print(f"Max total displacement: {np.max(np.sqrt(U**2 + V**2 + W**2)):.6e} m")
