@@ -1,247 +1,205 @@
 # THIS CODE USES THE ENERGY METHOD TO SOLVE SINGLE MODE DEFORMATION EQUATIONS FOR A PLATE UNDER TRANSVERSE PRESSURE AND AXIAL STRESS
 
+# INTEGRATION TO COMPUTE MEMBRANE POTENTIAL ENERGY
+
+import sympy as sp
+from sympy import sin, cos, pi, symbols, integrate, diff
+
+# Define symbols
+x, y, L, A, B, C, E, t, nu, sigma = symbols('x y L A B C E t nu sigma', real=True, positive=True)
+
+# Define the functions
+u = A * x / L
+v = B * sin(pi/2 * x/L) * cos(pi * y/L)
+w = C * sin(pi * x/L) * sin(pi * y/L)
+
+# Calculate partial derivatives
+dudx = diff(u, x)
+dudy = diff(u, y)  # This will be 0 since u doesn't depend on y
+dvdx = diff(v, x)
+dvdy = diff(v, y)
+
+# Construct the integrand
+term1 = (dudx + dvdy)**2
+term2 = dudx * dvdy - (dudy + dvdx)**2
+integrand = term1 - 2*(1-nu)*term2
+
+# Perform the double integration
+inner_integral = integrate(integrand, (y, 0, L))
+
+double_integral = integrate(inner_integral, (x, 0, L))
+
+# Calculate Um
+Um = (1/2) * (E * t / (1 - nu**2)) * double_integral
+
+# Simplify the result if possible
+Um_simplified = sp.simplify(Um)
+print(f"\nUm = {Um_simplified}")
+
 # INTEGRATION TO COMPUTE BENDING POTENTIAL ENERGY
 
-import sympy as sp
+# Calculate second partial derivatives of w
+d2wdx2 = diff(w, x, 2)
+d2wdy2 = diff(w, y, 2)
+d2wdxdy = diff(w, x, y)
 
-# Define symbols
-x, y, L, C, E, t, nu = sp.symbols('x y L C E t nu', real=True, positive=True)
+# Construct the integrand for Ub
+term1_b = (d2wdx2 + d2wdy2)**2
+term2_b = d2wdx2 * d2wdy2 - d2wdxdy**2
+integrand_b = term1_b - 2*(1-nu)*term2_b
 
-# Define w(x,y)
-w = C * sp.sin(sp.pi*x/L) * sp.sin(sp.pi*y/L)
+# Perform the double integration for Ub
+inner_integral_b = integrate(integrand_b, (y, 0, L))
 
-# Compute the mixed partial derivative: d²w/dxdy
-d2w_dxdy = sp.diff(sp.diff(w, y), x)
+double_integral_b = integrate(inner_integral_b, (x, 0, L))
 
-# Simplify the derivative
-print("d²w/dxdy =", d2w_dxdy)
-
-# Define the integrand
-integrand = (d2w_dxdy)**2
-
-# Perform the double integral
-U_b_integral = sp.integrate(integrand, (x, 0, L), (y, 0, L))
-
-# Define D and the complete U_b
-U_b = (1/12) * E * t**3 * U_b_integral / (1 + nu)
-
-# Simplify the final expression
-U_b = sp.simplify(U_b)
-print("\nFinal U_b =", U_b)
-
-# INTEGRATION TO GET MEMBRANE POTENTIAL ENERGY
-
-import sympy as sp
-
-# Define symbols
-x, y, L, A, B, E, t, nu = sp.symbols('x y L A B E t nu', real=True, positive=True)
-
-# Define displacements
-u = A * x / L
-v = B * sp.cos(sp.pi * y / L)
-
-# Compute derivatives
-du_dx = sp.diff(u, x)
-dv_dy = sp.diff(v, y)
-
-# Define integrand
-term1 = (du_dx + dv_dy)**2
-term2 = 2*(1 - nu) * (du_dx * dv_dy)
-integrand = term1 - term2
-
-# Perform double integration
-U_m_integral = sp.integrate(integrand, (x, 0, L), (y, 0, L))
-
-# Define D and final U_m
-U_m = sp.simplify((1/2) * E*t/(1 - nu**2) * U_m_integral)
-print("U_m = ", U_m)
-
-
-# INTEGRATION TO GET WORK DONE BY UNIFORM BENDING LOAD
-import sympy as sp
-
-# Define symbols
-x, y, L, C, p_0 = sp.symbols('x y L C p_0', real=True, positive=True)
-
-# Define w(x,y) - using the same function from before
-w = C * sp.sin(sp.pi*x/L) * sp.sin(sp.pi*y/L)
-
-# Define the integrand: p_0 * (x - L/2) * w
-integrand = p_0 * (x - L/2) * w
-
-print("Integrand =", integrand)
-
-# Perform the double integral over x = L/2 to L, y = 0 to L
-W_b = sp.integrate(integrand, (x, L/2, L), (y, L/2, L))
+# Calculate Ub
+Ub = (1/24) * (E * t**3 / (1 - nu**2)) * double_integral_b
 
 # Simplify the result
-W_b = sp.simplify(W_b)
-
-print("\nW_b =", W_b)
-
-
-#DIFFERENTIATE TOTAL ENERGY BY A
-
-import sympy as sp
-
-# Define symbols
-A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
-
-# Define the given expressions
-U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
-U_m =  E*t*(-0.5*sp.pi*A**2 + 4.0*A*B*nu - 0.125*sp.pi**3*B**2)/(sp.pi*(nu**2 - 1))
-W_s = sigma * t * L * A
-W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
-
-# Define phi
-phi = U_b + U_m - W_s - W_b
-
-# Differentiate phi with respect to A
-dphi_dA = sp.diff(phi, A)
-
-# Simplify
-dphi_dA_simplified = sp.simplify(dphi_dA)
-print("∂φ/∂A =", dphi_dA_simplified)
+Ub_simplified = sp.simplify(Ub)
+print(f"\nUb = {Ub_simplified}")
 
 
-#DIFFERENTIATION OF TOTAL ENERGY BY B
+# WORK DONE BY TENSILE STRESS
 
-import sympy as sp
+Ws = sigma * t * L * A
+print(f"\nWs = {Ws}")
 
-# Define symbols
-A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
+# WORK DONE BY BENDING PRESSURE
 
-# Define the given expressions
-U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
-U_m =  E*t*(-0.5*sp.pi*A**2 + 4.0*A*B*nu - 0.125*sp.pi**3*B**2)/(sp.pi*(nu**2 - 1))
-W_s = sigma * t * L * A
-W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
+p0 = symbols('p0', real=True, positive=True)
 
-# Define phi
-phi = U_b + U_m - W_s - W_b
+# Define the integrand for Wp
+Wp_integrand = p0 * (x - L/2) * w
 
-# Differentiate phi with respect to B
-dphi_dB = sp.diff(phi, B)
-dphi_dB_simplified = sp.simplify(dphi_dB)
+# Perform the double integration for Wp
+Wp_inner_integral = integrate(Wp_integrand, (y, 0, L))
+Wp_double_integral = integrate(Wp_inner_integral, (x, L/2, L))
+Wp = Wp_double_integral
 
-print("∂φ/∂B =", dphi_dB_simplified)
+# Simplify the result
+Wp_simplified = sp.simplify(Wp)
+print(f"\nWp = {Wp_simplified}")
 
-# DIFFERENTIATION OF TOTAL ENERGY BY C
+# TOTAL POTENTIAL ENERGY
 
-import sympy as sp
+phi = Um + Ub - Ws - Wp
 
-# Define symbols
-A, B, C, E, t, L, nu, sigma, p_0 = sp.symbols('A B C E t L nu sigma p_0', real=True, positive=True)
+# Simplify the result
+phi_simplified = sp.simplify(phi)
+print(f"φ = {phi_simplified}")
 
-# Define the given expressions
-U_b = (1/48)*sp.pi**4*C**2*E*t**3/(L**2*(nu + 1))
-U_m =  E*t*(-0.5*sp.pi*A**2 + 4.0*A*B*nu - 0.125*sp.pi**3*B**2)/(sp.pi*(nu**2 - 1))
-W_s = sigma * t * L * A
-W_b = C*L**3*p_0*(-2 + sp.pi)/(2*sp.pi**3)
+# DIFFERENTIATE AND SOLVE FOR A, B, C
 
-# Define phi
-phi = U_b + U_m - W_s - W_b
+print("SOLVING FOR A, B, C:")
 
-# Differentiate phi with respect to C
-dphi_dC = sp.diff(phi, C)
+# Step 1: Differentiate phi with respect to A, B, C
+dphi_dA = diff(phi, A)
+dphi_dB = diff(phi, B) 
+dphi_dC = diff(phi, C)
 
-# Simplify step by step for cleaner output
-dphi_dC_clean = sp.simplify(dphi_dC)
+print(f"\n∂φ/∂A = {sp.simplify(dphi_dA)}")
+print(f"\n∂φ/∂B = {sp.simplify(dphi_dB)}")
+print(f"\n∂φ/∂C = {sp.simplify(dphi_dC)}")
 
-print("∂φ/∂C = ", dphi_dC_clean)
+# Step 2: Solve the system of equations
+print("\nSolving the system of equations...")
+solutions = sp.solve([dphi_dA, dphi_dB, dphi_dC], [A, B, C], rational = False)
 
-# SOLVE SIMULTANEOUS EQUATIONS TO DERIVE EXPRESSIONS FOR CONSTANTS A, B AND C
-
-# Define symbols
-A, B, C, E, t, L, nu, sigma, p_0, pi = sp.symbols('A B C E t L nu sigma p_0 pi', real=True, positive=True)
-
-# Define the three equations with exact fractions
-eq1 = (sp.Rational(1,24)*pi**7*C*E*t**3 + L**5*p_0*(2 - pi)*(nu + 1))/(pi**3*L**2*(nu + 1))
-eq2 = E*t*(4*A*nu - sp.Rational(1,4)*pi**3*B)/(pi*(nu**2 - 1))
-eq3 = t*(-E*(pi*A - 4*B*nu) - pi*L*sigma*(nu**2 - 1))/(pi*(nu**2 - 1))
-
-# Set equations equal to zero
-eq1_zero = sp.Eq(eq1, 0)
-eq2_zero = sp.Eq(eq2, 0)
-eq3_zero = sp.Eq(eq3, 0)
-
-# Solve the system of equations
-solutions = sp.solve([eq1_zero, eq2_zero, eq3_zero], [A, B, C])
-
-# Solution for A
+# Extract and display the solutions
 A_sol = solutions[A]
-A_simplified = sp.simplify(A_sol)
-print(f"\nA = {A_simplified}")
-
-# Solution for B  
-B_sol = solutions[B]
-B_simplified = sp.simplify(B_sol)
-print(f"\nB = {B_simplified}")
-
-# Solution for C
+B_sol = solutions[B] 
 C_sol = solutions[C]
-C_simplified = sp.simplify(C_sol)
-print(f"\nC = {C_simplified}")
 
-# Verify solutions by substituting back
+print(f"\nSOLUTIONS:")
+print(f"A = {sp.simplify(A_sol)}")
+print(f"B = {sp.simplify(B_sol)}")
+print(f"C = {sp.simplify(C_sol)}")
+
+# VERIFICATION: CHECK THAT SUBSTITUTING A, B, C MAKES DERIVATIVES ZERO
+
 print("VERIFICATION:")
-print("="*70)
-print(f"Equation 1: {sp.simplify(eq1.subs({A: A_sol, B: B_sol, C: C_sol}))}")
-print(f"Equation 2: {sp.simplify(eq2.subs({A: A_sol, B: B_sol, C: C_sol}))}")
-print(f"Equation 3: {sp.simplify(eq3.subs({A: A_sol, B: B_sol, C: C_sol}))}")
+
+# Create substitution dictionary
+subs_dict = {A: A_sol, B: B_sol, C: C_sol}
+
+# Substitute solutions back into the derivatives
+dphi_dA_sub = dphi_dA.subs(subs_dict)
+dphi_dB_sub = dphi_dB.subs(subs_dict)
+dphi_dC_sub = dphi_dC.subs(subs_dict)
+
+# Check if they simplify to zero
+print("\nVerification results:")
+print(f"∂φ/∂A simplifies to zero: {sp.simplify(dphi_dA_sub) == 0}")
+print(f"∂φ/∂B simplifies to zero: {sp.simplify(dphi_dB_sub) == 0}")
+print(f"∂φ/∂C simplifies to zero: {sp.simplify(dphi_dC_sub) == 0}")
 
 
-# VALIDATE SINGLE MODE DEFORMATION EQUATIONS WITH VISUALIZATION OF AN ALUMINUM PLATE
-
+# PLOTTING THE DEFORMATION FUNCTIONS
 import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 
-# Constants
-L = 10.0           # Plate length/width [m]
-E = 70e9           # Young's modulus [Pa]
-nu = 0.33          # Poisson's ratio
-sigma = 150e6      # Applied tensile stress [Pa]
-t = 0.1            # Plate thickness [m]
-p_0 = 1000         # Distributed load [Pa]
+print("PLOTTING DEFORMATION FUNCTIONS")
 
-# Deformation coefficients
-A = (np.pi**4 * L * sigma / E) * (1 - nu**2) / (np.pi**4 - 64 * nu**2) 
-B = (16 * np.pi * L * nu * sigma / E) * (1 - nu**2) / (np.pi**4 - 64 * nu**2)
-C = 24 * L**5 * p_0 * (np.pi - 2) * (1 + nu) / (E * t**3 * np.pi**7)
+# Convert symbolic solutions to numerical functions
+def create_numerical_function(expr, params):
+    """Convert symbolic expression to numerical function"""
+    return sp.lambdify([x, y], expr.subs(params), 'numpy')
 
-print("Deformation coefficients:")
-print(f"A = {A:.6e} m")
-print(f"B = {B:.6e} m") 
-print(f"C = {C:.6e} m")
+# Define numerical parameters for plotting
+numerical_params = {
+    E: 200e9,      # Young's modulus (Pa)
+    t: 0.05,       # thickness (m)
+    L: 1.0,        # length (m)
+    nu: 0.3,       # Poisson's ratio
+    sigma: 1e9,    # tensile stress (Pa)
+    p0: 1e8,       # pressure (Pa)
+    pi: np.pi      # pi
+}
 
-# Grid
+# Substitute solutions with numerical parameters
+A_num = float(A_sol.subs(numerical_params))
+B_num = float(B_sol.subs(numerical_params))
+C_num = float(C_sol.subs(numerical_params))
+
+print(f"Numerical parameters:")
+print(f"A = {A_num:.6e}")
+print(f"B = {B_num:.6e}")
+print(f"C = {C_num:.6e}")
+
+# Define numerical deformation functions
+def u_deformation(x_vals):
+    return A_num * x_vals / numerical_params[L]
+
+def v_deformation(x_vals, y_vals):
+    return B_num * np.sin(np.pi/2 * x_vals/numerical_params[L]) * np.cos(np.pi * y_vals/numerical_params[L])
+
+def w_deformation(x_vals, y_vals):
+    return C_num * np.sin(np.pi * x_vals/numerical_params[L]) * np.sin(np.pi * y_vals/numerical_params[L])
+
+# Create grid for plotting
 n_points = 100
-x = np.linspace(0, L, n_points)
-y = np.linspace(0, L, n_points)
+x = np.linspace(0, numerical_params[L], n_points)
+y = np.linspace(0, numerical_params[L], n_points)
 X, Y = np.meshgrid(x, y)
 
-# Deformation functions
-def u_deformation(x): return (A / L) * x
-def v_deformation(y): return B * np.cos(np.pi * y / L)
-def w_deformation(x, y): return C * np.sin(np.pi * x / L) * np.sin(np.pi * y / L)
-
-# Fields
-U = u_deformation(X)
-V = v_deformation(Y)
+# Calculate deformation fields
+U = u_deformation(X)  # u is only function of x, but we create 2D array for consistency
+V = v_deformation(X, Y)
 W = w_deformation(X, Y)
+UV_mag = np.sqrt(U**2 + V**2)  # In-plane displacement magnitude
 
-# In-plane displacement magnitude
-UV_mag = np.sqrt(U**2 + V**2)
-
-# Deformed coords
-X_def = X + U
-Y_def = Y + V
-Z_def = W
+# For 3D plot, create a deformed mesh
+X_def = X + U  # Deformed x coordinates
+Y_def = Y + V  # Deformed y coordinates  
+Z_def = W      # Out-of-plane deformation
 
 # Visualization
 fig = plt.figure(figsize=(20, 12))
 
+# --- Top row, left: 3D deformation surface ---
 ax1 = fig.add_subplot(2, 2, 1, projection='3d')
 surf = ax1.plot_surface(X_def, Y_def, Z_def, cmap='viridis', alpha=0.9)
 ax1.set_xlabel('x [m]', labelpad=15)
@@ -250,6 +208,7 @@ ax1.set_zlabel('w(x,y) [m]', labelpad=15)
 ax1.set_title('3D Deformed Shape', pad=20)
 fig.colorbar(surf, ax=ax1, shrink=0.6, pad=0.1, label='w(x,y) [m]')
 
+# --- Top row, right: In-plane displacement magnitude contour ---
 ax2 = fig.add_subplot(2, 2, 2)
 contour_uv = ax2.contourf(X, Y, UV_mag, 50, cmap='plasma')
 fig.colorbar(contour_uv, ax=ax2, label='√(u²+v²) [m]')
@@ -258,8 +217,9 @@ ax2.set_ylabel('y [m]', labelpad=10)
 ax2.set_title('In-plane Displacement Magnitude √(u²+v²)', pad=15)
 ax2.axis('equal')
 
+# --- Bottom row: 3 line plots side by side ---
 ax3 = fig.add_subplot(2, 3, 4)
-ax3.plot(x, w_deformation(x, L/2*np.ones_like(x)), 'b-', linewidth=2)
+ax3.plot(x, w_deformation(x, numerical_params[L]/2 * np.ones_like(x)), 'b-', linewidth=2)
 ax3.set_xlabel('x [m]', labelpad=10)
 ax3.set_ylabel('w(x,L/2) [m]', labelpad=10)
 ax3.set_title('Out-of-plane Deformation w vs x (y=L/2)', pad=15)
@@ -273,11 +233,19 @@ ax4.set_title('In-plane Deformation u vs x', pad=15)
 ax4.grid(True, alpha=0.3)
 
 ax5 = fig.add_subplot(2, 3, 6)
-ax5.plot(y, v_deformation(y), 'g-', linewidth=2)
+ax5.plot(y, v_deformation(numerical_params[L]/2 * np.ones_like(y), y), 'g-', linewidth=2)
 ax5.set_xlabel('y [m]', labelpad=10)
-ax5.set_ylabel('v(y) [m]', labelpad=10)
-ax5.set_title('In-plane Deformation v vs y', pad=15)
+ax5.set_ylabel('v(L/2,y) [m]', labelpad=10)
+ax5.set_title('In-plane Deformation v vs y (x=L/2)', pad=15)
 ax5.grid(True, alpha=0.3)
 
 plt.tight_layout()
 plt.show()
+
+# Summary
+print("\nDeformation Summary:")
+print(f"Max u: {np.max(U):.6e} m")
+print(f"Max v: {np.max(V):.6e} m") 
+print(f"Max w: {np.max(W):.6e} m")
+print(f"Max √(u²+v²): {np.max(UV_mag):.6e} m")
+print(f"Max total displacement: {np.max(np.sqrt(U**2 + V**2 + W**2)):.6e} m")
